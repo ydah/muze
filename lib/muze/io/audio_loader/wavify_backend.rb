@@ -43,9 +43,7 @@ module Muze
         # @param duration [Float, nil]
         # @return [Array(Array<Float>, Integer, Integer)]
         def read(path, offset: 0.0, duration: nil)
-          metadata = Wavify::Codecs::Wav.metadata(path)
-          source_format = metadata.fetch(:format)
-          float_format = source_format.with(sample_format: :float, bit_depth: 32)
+          float_format = stream_format(path)
           samples = stream_samples(path, float_format:, offset:, duration:)
 
           [samples_from_interleaved(samples, float_format.channels), float_format.sample_rate, float_format.channels]
@@ -56,9 +54,7 @@ module Muze
         # @yieldparam channels [Integer]
         # @return [void]
         def read_stream(path, chunk_frames:, offset: 0.0, duration: nil)
-          metadata = Wavify::Codecs::Wav.metadata(path)
-          source_format = metadata.fetch(:format)
-          float_format = source_format.with(sample_format: :float, bit_depth: 32)
+          float_format = stream_format(path)
 
           stream_sample_chunks(path, float_format:, offset:, duration:, chunk_frames:) do |samples|
             yield samples_from_interleaved(samples, float_format.channels), float_format.sample_rate, float_format.channels
@@ -77,6 +73,15 @@ module Muze
             format: format_label(path)
           }
         end
+
+        def stream_format(path)
+          # Metadata advances a caller-owned IO, so restore its WAV starting position.
+          position = path.pos if path.respond_to?(:pos) && path.respond_to?(:seek)
+          Wavify::Codecs::Wav.metadata(path).fetch(:format).with(sample_format: :float, bit_depth: 32)
+        ensure
+          path.seek(position) if position
+        end
+        private_class_method :stream_format
 
         # @return [Array<Float>]
         def stream_samples(path, float_format:, offset:, duration:)

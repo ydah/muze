@@ -85,8 +85,10 @@ RSpec.describe Muze::IO::AudioLoader do
       expect(y.size).to eq(44_100)
     end
 
-    it "applies offset and duration to WAV StringIO input" do
-      io = StringIO.new(File.binread(mono_path))
+    it "applies offset and duration to WAV StringIO input at its current position" do
+      prefix = "prefix".b
+      io = StringIO.new(prefix + File.binread(mono_path))
+      io.pos = prefix.bytesize
       y, sr = Muze.load(io, sr: 44_100, format: :wav, offset: 0.5, duration: 0.25)
 
       expect(sr).to eq(44_100)

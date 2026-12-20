@@ -15,7 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - ubuntu-latest
+          # Ruby 3.2's native extension headers work with Ubuntu 24.04's toolchain.
+          - ubuntu-24.04
           - macos-latest
           - windows-latest
         ruby:
@@ -38,8 +39,8 @@ jobs:
       - name: Run specs
         run: bundle exec rspec
       - name: Run native fallback specs
-        if: matrix.os == 'ubuntu-latest' && matrix.ruby == '4.0'
+        if: matrix.os == 'ubuntu-24.04' && matrix.ruby == '4.0'
         run: MUZE_DISABLE_NATIVE=1 bundle exec rspec spec/native_spec.rb
       - name: Run benchmark regression guard
-        if: matrix.os == 'ubuntu-latest' && matrix.ruby == '4.0'
+        if: matrix.os == 'ubuntu-24.04' && matrix.ruby == '4.0'
         run: bundle exec rake bench
